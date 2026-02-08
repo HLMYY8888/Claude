@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>SketchBoard - 产品创意草图白板</title>
+  <style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', sans-serif;
+  background: #f8f9fa;
+  cursor: crosshair;
+  touch-action: none;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+/* 工具栏 - 移动端自适应 */
+.toolbar {
+  position: fixed;
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  padding: 6px 10px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.05);
+  z-index: 100;
+  max-width: calc(100vw - 16px);
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.toolbar::-webkit-scrollbar { display: none; }
+
+.toolbar-group { display: flex; align-items: center; gap: 3px; flex-shrink: 0; }
+.toolbar-group.brand { padding-right: 6px; border-right: 1px solid #e9ecef; }
+.logo { font-weight: 700; font-size: 14px; color: #495057; letter-spacing: -0.5px; }
+.toolbar-group.properties { padding: 0 6px; border-left: 1px solid #e9ecef; gap: 8px; }
+.toolbar-group.actions { padding-left: 6px; border-left: 1px solid #e9ecef; }
+.separator { width: 1px; height: 20px; background: #e9ecef; margin: 0 2px; }
+
+.tool-btn {
+  width: 34px; height: 34px; border: none; background: transparent;
+  border-radius: 8px; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; color: #495057; transition: all 0.15s; flex-shrink: 0;
+}
+.tool-btn:hover { background: #f1f3f5; color: #212529; }
+.tool-btn.active { background: #e7f5ff; color: #1971c2; }
+
+.prop-item { display: flex; flex-direction: column; gap: 3px; }
+.prop-item label { font-size: 9px; color: #868e96; text-transform: uppercase; letter-spacing: 0.5px; }
+.color-swatches { display: flex; gap: 2px; }
+.color-swatch, .fill-swatch {
+  width: 20px; height: 20px; border-radius: 5px; border: 2px solid transparent;
+  cursor: pointer; transition: all 0.15s; flex-shrink: 0;
+}
+.color-swatch:hover, .fill-swatch:hover { transform: scale(1.15); }
+.color-swatch.active { border-color: #1971c2; box-shadow: 0 0 0 2px rgba(25,113,194,0.2); }
+.fill-swatch.active { border-color: #1971c2 !important; box-shadow: 0 0 0 2px rgba(25,113,194,0.2); }
+.stroke-widths { display: flex; gap: 2px; }
+.stroke-btn {
+  padding: 2px 6px; border: 1px solid #dee2e6; background: #fff;
+  border-radius: 4px; font-size: 10px; cursor: pointer; color: #495057; transition: all 0.15s;
+}
+.stroke-btn:hover { background: #f1f3f5; }
+.stroke-btn.active { background: #e7f5ff; border-color: #1971c2; color: #1971c2; }
+
+.action-btn {
+  width: 30px; height: 30px; border: none; background: transparent;
+  border-radius: 6px; cursor: pointer; display: flex; align-items: center;
+  justify-content: center; color: #868e96; transition: all 0.15s; flex-shrink: 0;
+}
+.action-btn:hover { background: #f1f3f5; color: #495057; }
+
+#canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #f8f9fa; }
+
+.text-input {
+  position: fixed; z-index: 50; border: 2px solid #1971c2; border-radius: 4px;
+  padding: 4px 8px; font-family: 'PingFang SC', 'Segoe UI', sans-serif;
+  font-size: 18px; background: rgba(255,255,255,0.95); outline: none; resize: none;
+  min-width: 100px; min-height: 30px; line-height: 1.4;
+}
+
+.zoom-control {
+  position: fixed; bottom: 12px; left: 12px; display: flex; align-items: center;
+  gap: 4px; background: #fff; padding: 4px 8px; border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08); z-index: 100;
+}
+.zoom-control button {
+  width: 28px; height: 28px; border: none; background: transparent;
+  border-radius: 4px; cursor: pointer; font-size: 16px; color: #495057;
+  display: flex; align-items: center; justify-content: center;
+}
+.zoom-control button:hover { background: #f1f3f5; }
+#zoomLevel { font-size: 12px; color: #868e96; min-width: 40px; text-align: center; }
+#zoomReset { font-size: 11px !important; width: auto !important; padding: 0 8px !important; }
+
+.toast {
+  position: fixed; bottom: 60px; left: 50%; transform: translateX(-50%) translateY(20px);
+  background: #212529; color: #fff; padding: 8px 20px; border-radius: 8px;
+  font-size: 13px; opacity: 0; transition: all 0.3s; z-index: 200; pointer-events: none;
+  white-space: nowrap;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+body.tool-select { cursor: default; }
+body.tool-hand { cursor: grab; }
+body.tool-hand.panning { cursor: grabbing; }
+body.tool-text { cursor: text; }
+
+/* 移动端底部工具栏 */
+@media (max-width: 768px) {
+  .toolbar {
+    top: auto; bottom: 8px; left: 8px; right: 8px; transform: none;
+    max-width: calc(100vw - 16px); padding: 6px 8px;
+    justify-content: flex-start;
+  }
+  .toolbar-group.properties { display: none; }
+  .zoom-control { bottom: 70px; }
+  .tool-btn { width: 32px; height: 32px; }
+  .action-btn { width: 28px; height: 28px; }
+}
+
+/* 移动端属性面板 - 长按弹出 */
+.mobile-props {
+  display: none;
+  position: fixed;
+  bottom: 60px; left: 8px; right: 8px;
+  background: #fff;
+  padding: 12px;
+  border-radius: 12px;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+  z-index: 101;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.mobile-props.show { display: flex; }
+
+@media (max-width: 768px) {
+  .mobile-props { display: none; }
+  .mobile-props.show { display: flex; }
+}
+  </style>
+</head>
+<body>
+  <!-- 顶部工具栏 -->
+  <div class="toolbar" id="toolbar">
+    <div class="toolbar-group brand">
+      <span class="logo">SketchBoard</span>
+    </div>
+    <div class="toolbar-group tools">
+      <button class="tool-btn active" data-tool="select" title="选择 (V)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3l7.07 16.97 2.51-7.39 7.39-2.51L3 3z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="pen" title="画笔 (P)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/><path d="M2 2l7.586 7.586"/><circle cx="11" cy="11" r="2"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="line" title="直线 (L)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="arrow" title="箭头 (A)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="10 5 19 5 19 14"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="rectangle" title="矩形 (R)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="ellipse" title="椭圆 (O)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="12" rx="10" ry="8"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="diamond" title="菱形 (D)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L22 12L12 22L2 12Z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="text" title="文字 (T)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="4 7 4 4 20 4 20 7"/><line x1="9.5" y1="20" x2="14.5" y2="20"/><line x1="12" y1="4" x2="12" y2="20"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="sticky" title="便签 (S)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15.5 3H5a2 2 0 00-2 2v14a2 2 0 002 2h14a2 2 0 002-2V8.5L15.5 3z"/><polyline points="14 3 14 9 21 9"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="hand" title="平移 (H)">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 11V6a2 2 0 00-4 0v5M14 10V4a2 2 0 00-4 0v6M10 9.5V6a2 2 0 00-4 0v8l-1.46-1.46a2 2 0 00-2.83 2.83L7.5 21H18a2 2 0 002-2v-5.5a2 2 0 00-4 0V11a2 2 0 00-4 0z"/></svg>
+      </button>
+      <button class="tool-btn" data-tool="_props" title="颜色/线宽" id="mobilePropsBtn" style="display:none">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>
+      </button>
+    </div>
+    <div class="toolbar-group properties">
+      <div class="prop-item">
+        <label>颜色</label>
+        <div class="color-swatches">
+          <button class="color-swatch active" data-color="#1e1e1e" style="background:#1e1e1e"></button>
+          <button class="color-swatch" data-color="#e03131" style="background:#e03131"></button>
+          <button class="color-swatch" data-color="#2f9e44" style="background:#2f9e44"></button>
+          <button class="color-swatch" data-color="#1971c2" style="background:#1971c2"></button>
+          <button class="color-swatch" data-color="#f08c00" style="background:#f08c00"></button>
+          <button class="color-swatch" data-color="#9c36b5" style="background:#9c36b5"></button>
+        </div>
+      </div>
+      <div class="prop-item">
+        <label>填充</label>
+        <div class="color-swatches">
+          <button class="fill-swatch active" data-fill="transparent" style="background:transparent; border:2px dashed #ccc"></button>
+          <button class="fill-swatch" data-fill="#fff9db" style="background:#fff9db"></button>
+          <button class="fill-swatch" data-fill="#d3f9d8" style="background:#d3f9d8"></button>
+          <button class="fill-swatch" data-fill="#dbe4ff" style="background:#dbe4ff"></button>
+          <button class="fill-swatch" data-fill="#ffe3e3" style="background:#ffe3e3"></button>
+          <button class="fill-swatch" data-fill="#f3d9fa" style="background:#f3d9fa"></button>
+        </div>
+      </div>
+      <div class="prop-item">
+        <label>线宽</label>
+        <div class="stroke-widths">
+          <button class="stroke-btn active" data-width="2">细</button>
+          <button class="stroke-btn" data-width="4">中</button>
+          <button class="stroke-btn" data-width="6">粗</button>
+        </div>
+      </div>
+    </div>
+    <div class="toolbar-group actions">
+      <button class="action-btn" id="undoBtn" title="撤销">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 105.42-8.49L1 10"/></svg>
+      </button>
+      <button class="action-btn" id="redoBtn" title="重做">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 11-5.42-8.49L23 10"/></svg>
+      </button>
+      <div class="separator"></div>
+      <button class="action-btn" id="clearBtn" title="清空">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg>
+      </button>
+      <button class="action-btn" id="exportBtn" title="导出PNG">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+      </button>
+      <button class="action-btn" id="saveBtn" title="保存">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 移动端属性面板 -->
+  <div class="mobile-props" id="mobileProps">
+    <div class="prop-item">
+      <label>颜色</label>
+      <div class="color-swatches">
+        <button class="color-swatch m-color active" data-color="#1e1e1e" style="background:#1e1e1e"></button>
+        <button class="color-swatch m-color" data-color="#e03131" style="background:#e03131"></button>
+        <button class="color-swatch m-color" data-color="#2f9e44" style="background:#2f9e44"></button>
+        <button class="color-swatch m-color" data-color="#1971c2" style="background:#1971c2"></button>
+        <button class="color-swatch m-color" data-color="#f08c00" style="background:#f08c00"></button>
+        <button class="color-swatch m-color" data-color="#9c36b5" style="background:#9c36b5"></button>
+      </div>
+    </div>
+    <div class="prop-item">
+      <label>填充</label>
+      <div class="color-swatches">
+        <button class="fill-swatch m-fill active" data-fill="transparent" style="background:transparent; border:2px dashed #ccc"></button>
+        <button class="fill-swatch m-fill" data-fill="#fff9db" style="background:#fff9db"></button>
+        <button class="fill-swatch m-fill" data-fill="#d3f9d8" style="background:#d3f9d8"></button>
+        <button class="fill-swatch m-fill" data-fill="#dbe4ff" style="background:#dbe4ff"></button>
+        <button class="fill-swatch m-fill" data-fill="#ffe3e3" style="background:#ffe3e3"></button>
+        <button class="fill-swatch m-fill" data-fill="#f3d9fa" style="background:#f3d9fa"></button>
+      </div>
+    </div>
+    <div class="prop-item">
+      <label>线宽</label>
+      <div class="stroke-widths">
+        <button class="stroke-btn m-stroke active" data-width="2">细</button>
+        <button class="stroke-btn m-stroke" data-width="4">中</button>
+        <button class="stroke-btn m-stroke" data-width="6">粗</button>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="canvas"></canvas>
+  <textarea id="textInput" class="text-input" style="display:none"></textarea>
+
+  <div class="zoom-control">
+    <button id="zoomOut">-</button>
+    <span id="zoomLevel">100%</span>
+    <button id="zoomIn">+</button>
+    <button id="zoomReset">重置</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/roughjs@4.6.6/bundled/rough.min.js"></script>
+  <script>
+(function () {
+  'use strict';
+
+  // 移动端检测
+  const isMobile = window.innerWidth <= 768;
+  if (isMobile) {
+    document.getElementById('mobilePropsBtn').style.display = 'flex';
+  }
+
+  const state = {
+    tool: 'pen', strokeColor: '#1e1e1e', fillColor: 'transparent', strokeWidth: 2,
+    elements: [], selectedElement: null, undoStack: [], redoStack: [],
+    panX: 0, panY: 0, zoom: 1,
+    isDrawing: false, isPanning: false, dragStart: null,
+  };
+
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const rc = rough.canvas(canvas);
+  const textInput = document.getElementById('textInput');
+  const toast = document.getElementById('toast');
+
+  // 默认激活画笔
+  document.querySelectorAll('.tool-btn').forEach(b => b.classList.remove('active'));
+  document.querySelector('.tool-btn[data-tool="pen"]').classList.add('active');
+
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+    render();
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let idCounter = 0;
+  function genId() { return 'el_' + (++idCounter) + '_' + Date.now(); }
+
+  function screenToWorld(sx, sy) {
+    return { x: (sx - state.panX) / state.zoom, y: (sy - state.panY) / state.zoom };
+  }
+
+  function render() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawGrid();
+    ctx.save();
+    ctx.translate(state.panX, state.panY);
+    ctx.scale(state.zoom, state.zoom);
+    for (const el of state.elements) drawElement(el, el === state.selectedElement);
+    ctx.restore();
+  }
+
+  function drawGrid() {
+    const gridSize = 20 * state.zoom;
+    const offsetX = state.panX % gridSize;
+    const offsetY = state.panY % gridSize;
+    ctx.fillStyle = '#ddd';
+    for (let x = offsetX; x < canvas.width; x += gridSize) {
+      for (let y = offsetY; y < canvas.height; y += gridSize) {
+        ctx.beginPath(); ctx.arc(x, y, 0.8, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+  }
+
+  function drawElement(el, selected) {
+    const options = {
+      stroke: el.strokeColor, strokeWidth: el.strokeWidth,
+      fill: el.fillColor !== 'transparent' ? el.fillColor : undefined,
+      fillStyle: el.fillColor !== 'transparent' ? 'hachure' : undefined,
+      roughness: 1.2, bowing: 1.5,
+    };
+    switch (el.type) {
+      case 'pen': drawPenStroke(el); break;
+      case 'line': rc.line(el.x1, el.y1, el.x2, el.y2, options); break;
+      case 'arrow': drawArrow(el, options); break;
+      case 'rectangle': rc.rectangle(el.x, el.y, el.width, el.height, options); break;
+      case 'ellipse': rc.ellipse(el.x+el.width/2, el.y+el.height/2, Math.abs(el.width), Math.abs(el.height), options); break;
+      case 'diamond': drawDiamond(el, options); break;
+      case 'text': drawText(el); break;
+      case 'sticky': drawSticky(el); break;
+    }
+    if (selected) drawSelectionBox(el);
+  }
+
+  function drawPenStroke(el) {
+    if (!el.points || el.points.length < 2) return;
+    const pts = el.points;
+    ctx.beginPath(); ctx.strokeStyle = el.strokeColor; ctx.lineWidth = el.strokeWidth;
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length - 1; i++) {
+      const xc = (pts[i][0] + pts[i+1][0]) / 2;
+      const yc = (pts[i][1] + pts[i+1][1]) / 2;
+      ctx.quadraticCurveTo(pts[i][0], pts[i][1], xc, yc);
+    }
+    ctx.lineTo(pts[pts.length-1][0], pts[pts.length-1][1]);
+    ctx.stroke();
+  }
+
+  function drawArrow(el, options) {
+    rc.line(el.x1, el.y1, el.x2, el.y2, options);
+    const angle = Math.atan2(el.y2-el.y1, el.x2-el.x1);
+    const hl = 16;
+    rc.line(el.x2, el.y2, el.x2-hl*Math.cos(angle-Math.PI/6), el.y2-hl*Math.sin(angle-Math.PI/6), options);
+    rc.line(el.x2, el.y2, el.x2-hl*Math.cos(angle+Math.PI/6), el.y2-hl*Math.sin(angle+Math.PI/6), options);
+  }
+
+  function drawDiamond(el, options) {
+    const cx=el.x+el.width/2, cy=el.y+el.height/2, hw=el.width/2, hh=el.height/2;
+    rc.polygon([[cx,cy-hh],[cx+hw,cy],[cx,cy+hh],[cx-hw,cy]], options);
+  }
+
+  function drawText(el) {
+    ctx.font = (el.fontSize||18)+'px "PingFang SC","Segoe UI",sans-serif';
+    ctx.fillStyle = el.strokeColor; ctx.textBaseline = 'top';
+    const lines = (el.text||'').split('\n');
+    const lh = (el.fontSize||18)*1.4;
+    lines.forEach((line,i) => ctx.fillText(line, el.x, el.y+i*lh));
+  }
+
+  function drawSticky(el) {
+    ctx.save();
+    ctx.shadowColor = 'rgba(0,0,0,0.1)'; ctx.shadowBlur = 8; ctx.shadowOffsetY = 2;
+    ctx.fillStyle = el.stickyColor||'#fff9db';
+    ctx.beginPath(); roundRect(ctx, el.x, el.y, el.width||200, el.height||150, 4); ctx.fill();
+    ctx.restore();
+    ctx.font = '15px "PingFang SC","Segoe UI",sans-serif';
+    ctx.fillStyle = '#333'; ctx.textBaseline = 'top';
+    wrapText(ctx, el.text||'', el.x+12, el.y+12, (el.width||200)-24, 20);
+  }
+
+  function roundRect(c, x, y, w, h, r) {
+    c.moveTo(x+r,y); c.lineTo(x+w-r,y); c.quadraticCurveTo(x+w,y,x+w,y+r);
+    c.lineTo(x+w,y+h-r); c.quadraticCurveTo(x+w,y+h,x+w-r,y+h);
+    c.lineTo(x+r,y+h); c.quadraticCurveTo(x,y+h,x,y+h-r);
+    c.lineTo(x,y+r); c.quadraticCurveTo(x,y,x+r,y); c.closePath();
+  }
+
+  function wrapText(c, text, x, y, maxW, lh) {
+    let dy = 0;
+    for (const line of text.split('\n')) {
+      let cur = '';
+      for (const ch of line) {
+        const t = cur+ch;
+        if (c.measureText(t).width > maxW && cur) { c.fillText(cur,x,y+dy); cur=ch; dy+=lh; }
+        else cur = t;
+      }
+      c.fillText(cur,x,y+dy); dy+=lh;
+    }
+  }
+
+  function drawSelectionBox(el) {
+    const b = getElementBounds(el); if (!b) return;
+    const p = 6;
+    ctx.strokeStyle = '#1971c2'; ctx.lineWidth = 1.5/state.zoom;
+    ctx.setLineDash([6/state.zoom, 4/state.zoom]);
+    ctx.strokeRect(b.x-p, b.y-p, b.width+p*2, b.height+p*2);
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fff'; ctx.strokeStyle = '#1971c2'; ctx.lineWidth = 1.5/state.zoom;
+    for (const [cx,cy] of [[b.x-p,b.y-p],[b.x+b.width+p,b.y-p],[b.x-p,b.y+b.height+p],[b.x+b.width+p,b.y+b.height+p]]) {
+      ctx.beginPath(); ctx.arc(cx,cy,4/state.zoom,0,Math.PI*2); ctx.fill(); ctx.stroke();
+    }
+  }
+
+  function getElementBounds(el) {
+    switch (el.type) {
+      case 'pen': {
+        if (!el.points||!el.points.length) return null;
+        let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+        for (const [px,py] of el.points) { x1=Math.min(x1,px); y1=Math.min(y1,py); x2=Math.max(x2,px); y2=Math.max(y2,py); }
+        return {x:x1,y:y1,width:x2-x1,height:y2-y1};
+      }
+      case 'line': case 'arrow':
+        return {x:Math.min(el.x1,el.x2),y:Math.min(el.y1,el.y2),width:Math.abs(el.x2-el.x1),height:Math.abs(el.y2-el.y1)};
+      case 'rectangle': case 'ellipse': case 'diamond': case 'sticky':
+        return {x:el.x,y:el.y,width:el.width||200,height:el.height||150};
+      case 'text': {
+        ctx.font = (el.fontSize||18)+'px "PingFang SC","Segoe UI",sans-serif';
+        const lines=(el.text||'').split('\n'); let maxW=0;
+        for (const l of lines) maxW=Math.max(maxW,ctx.measureText(l).width);
+        return {x:el.x,y:el.y,width:maxW,height:lines.length*(el.fontSize||18)*1.4};
+      }
+      default: return null;
+    }
+  }
+
+  function hitTest(wx, wy) {
+    for (let i=state.elements.length-1; i>=0; i--) {
+      const b = getElementBounds(state.elements[i]);
+      if (!b) continue;
+      if (wx>=b.x-8 && wx<=b.x+b.width+8 && wy>=b.y-8 && wy<=b.y+b.height+8) return state.elements[i];
+    }
+    return null;
+  }
+
+  function pushUndo() {
+    state.undoStack.push(JSON.parse(JSON.stringify(state.elements)));
+    state.redoStack = [];
+    if (state.undoStack.length > 50) state.undoStack.shift();
+  }
+  function undo() { if (!state.undoStack.length) return; state.redoStack.push(JSON.parse(JSON.stringify(state.elements))); state.elements=state.undoStack.pop(); state.selectedElement=null; render(); }
+  function redo() { if (!state.redoStack.length) return; state.undoStack.push(JSON.parse(JSON.stringify(state.elements))); state.elements=state.redoStack.pop(); state.selectedElement=null; render(); }
+
+  // ===== 指针事件 =====
+  let startX, startY, moveOffsetX, moveOffsetY;
+  // 双指缩放
+  let pinchDist = 0;
+
+  canvas.addEventListener('mousedown', onDown);
+  canvas.addEventListener('mousemove', onMove);
+  canvas.addEventListener('mouseup', onUp);
+  canvas.addEventListener('wheel', onWheel, {passive:false});
+
+  canvas.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      pinchDist = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      state.isPanning = true;
+      state.dragStart = {x:(e.touches[0].clientX+e.touches[1].clientX)/2-state.panX, y:(e.touches[0].clientY+e.touches[1].clientY)/2-state.panY};
+      return;
+    }
+    onDown({clientX:e.touches[0].clientX, clientY:e.touches[0].clientY, button:0});
+  }, {passive:false});
+
+  canvas.addEventListener('touchmove', (e) => {
+    e.preventDefault();
+    if (e.touches.length === 2) {
+      const d = Math.hypot(e.touches[0].clientX-e.touches[1].clientX, e.touches[0].clientY-e.touches[1].clientY);
+      const mx = (e.touches[0].clientX+e.touches[1].clientX)/2;
+      const my = (e.touches[0].clientY+e.touches[1].clientY)/2;
+      if (pinchDist > 0) {
+        const scale = d / pinchDist;
+        const newZoom = Math.min(5, Math.max(0.1, state.zoom * scale));
+        state.panX = mx - (mx-state.panX)*(newZoom/state.zoom);
+        state.panY = my - (my-state.panY)*(newZoom/state.zoom);
+        state.zoom = newZoom;
+        updateZoomDisplay();
+        render();
+      }
+      pinchDist = d;
+      return;
+    }
+    onMove({clientX:e.touches[0].clientX, clientY:e.touches[0].clientY});
+  }, {passive:false});
+
+  canvas.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    pinchDist = 0;
+    if (state.isPanning && e.touches.length < 2) { state.isPanning = false; }
+    if (e.touches.length === 0) onUp({});
+  }, {passive:false});
+
+  function onDown(e) {
+    const sx=e.clientX, sy=e.clientY;
+    const w = screenToWorld(sx, sy);
+    startX = w.x; startY = w.y;
+
+    if (e.button===1 || state.tool==='hand') {
+      state.isPanning = true;
+      state.dragStart = {x:sx-state.panX, y:sy-state.panY};
+      return;
+    }
+
+    if (state.tool==='select') {
+      const hit = hitTest(w.x, w.y);
+      state.selectedElement = hit;
+      if (hit) { moveOffsetX=w.x-(hit.x||hit.x1||0); moveOffsetY=w.y-(hit.y||hit.y1||0); state.isDrawing=true; }
+      render(); return;
+    }
+
+    state.isDrawing = true; pushUndo();
+
+    if (state.tool==='pen') {
+      state.elements.push({id:genId(),type:'pen',points:[[w.x,w.y]],strokeColor:state.strokeColor,fillColor:state.fillColor,strokeWidth:state.strokeWidth});
+    } else if (state.tool==='text') {
+      showTextInput(sx,sy,w.x,w.y); state.isDrawing=false; return;
+    } else if (state.tool==='sticky') {
+      const colors=['#fff9db','#d3f9d8','#dbe4ff','#ffe3e3','#f3d9fa'];
+      const nel={id:genId(),type:'sticky',x:w.x,y:w.y,width:200,height:150,text:'',stickyColor:colors[Math.floor(Math.random()*colors.length)],strokeColor:state.strokeColor,strokeWidth:state.strokeWidth};
+      state.elements.push(nel); state.isDrawing=false; render();
+      showTextInput(sx,sy,w.x+12,w.y+12,nel); return;
+    } else if (state.tool==='line'||state.tool==='arrow') {
+      state.elements.push({id:genId(),type:state.tool,x1:w.x,y1:w.y,x2:w.x,y2:w.y,strokeColor:state.strokeColor,fillColor:state.fillColor,strokeWidth:state.strokeWidth});
+    } else if (['rectangle','ellipse','diamond'].includes(state.tool)) {
+      state.elements.push({id:genId(),type:state.tool,x:w.x,y:w.y,width:0,height:0,strokeColor:state.strokeColor,fillColor:state.fillColor,strokeWidth:state.strokeWidth});
+    }
+  }
+
+  function onMove(e) {
+    const sx=e.clientX, sy=e.clientY;
+    if (state.isPanning) { state.panX=sx-state.dragStart.x; state.panY=sy-state.dragStart.y; render(); return; }
+    if (!state.isDrawing) return;
+    const w = screenToWorld(sx,sy);
+    const el = state.elements[state.elements.length-1];
+
+    if (state.tool==='select' && state.selectedElement) {
+      const sel=state.selectedElement, dx=w.x-moveOffsetX, dy=w.y-moveOffsetY;
+      if (sel.type==='pen') {
+        const ob=getElementBounds(sel);
+        if (ob) { const ox=dx-ob.x, oy=dy-ob.y; for (const pt of sel.points) { pt[0]+=ox; pt[1]+=oy; } moveOffsetX=w.x-dx; moveOffsetY=w.y-dy; }
+      } else if (sel.type==='line'||sel.type==='arrow') {
+        const px=sel.x1, py=sel.y1; sel.x1=dx; sel.y1=dy; sel.x2+=sel.x1-px; sel.y2+=sel.y1-py;
+      } else { sel.x=dx; sel.y=dy; }
+      render(); return;
+    }
+    if (!el) return;
+    if (state.tool==='pen') el.points.push([w.x,w.y]);
+    else if (state.tool==='line'||state.tool==='arrow') { el.x2=w.x; el.y2=w.y; }
+    else if (['rectangle','ellipse','diamond'].includes(state.tool)) { el.width=w.x-startX; el.height=w.y-startY; }
+    render();
+  }
+
+  function onUp() {
+    if (state.isPanning) { state.isPanning=false; return; }
+    state.isDrawing = false; autoSave();
+  }
+
+  function onWheel(e) {
+    e.preventDefault();
+    const d=-e.deltaY*0.001;
+    const nz=Math.min(5,Math.max(0.1,state.zoom*(1+d)));
+    state.panX=e.clientX-(e.clientX-state.panX)*(nz/state.zoom);
+    state.panY=e.clientY-(e.clientY-state.panY)*(nz/state.zoom);
+    state.zoom=nz; updateZoomDisplay(); render();
+  }
+
+  function updateZoomDisplay() { document.getElementById('zoomLevel').textContent = Math.round(state.zoom*100)+'%'; }
+
+  function showTextInput(sx,sy,wx,wy,stickyEl) {
+    textInput.style.display='block'; textInput.style.left=sx+'px'; textInput.style.top=sy+'px';
+    textInput.style.fontSize='18px'; textInput.value=stickyEl?stickyEl.text||'':''; textInput.focus();
+    textInput.onblur = function() {
+      const t=textInput.value.trim();
+      if (t) {
+        pushUndo();
+        if (stickyEl) stickyEl.text=t;
+        else state.elements.push({id:genId(),type:'text',x:wx,y:wy,text:t,fontSize:18,strokeColor:state.strokeColor});
+        render(); autoSave();
+      }
+      textInput.style.display='none'; textInput.value=''; textInput.onblur=null;
+    };
+    textInput.onkeydown = function(e) { if (e.key==='Escape') { textInput.style.display='none'; textInput.value=''; textInput.onblur=null; } };
+  }
+
+  // ===== 工具栏 =====
+  document.querySelectorAll('.tool-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      if (btn.dataset.tool === '_props') {
+        document.getElementById('mobileProps').classList.toggle('show');
+        return;
+      }
+      document.querySelectorAll('.tool-btn').forEach(b=>b.classList.remove('active'));
+      btn.classList.add('active');
+      state.tool = btn.dataset.tool;
+      state.selectedElement = null;
+      document.body.className = '';
+      if (state.tool==='select') document.body.classList.add('tool-select');
+      else if (state.tool==='hand') document.body.classList.add('tool-hand');
+      else if (state.tool==='text') document.body.classList.add('tool-text');
+      document.getElementById('mobileProps').classList.remove('show');
+      render();
+    });
+  });
+
+  // 颜色（桌面+移动）
+  document.querySelectorAll('.color-swatch').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.color-swatch').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.color-swatch[data-color="'+btn.dataset.color+'"]').forEach(b=>b.classList.add('active'));
+      state.strokeColor = btn.dataset.color;
+      if (state.selectedElement) { pushUndo(); state.selectedElement.strokeColor=state.strokeColor; render(); }
+    });
+  });
+
+  document.querySelectorAll('.fill-swatch').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.fill-swatch').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.fill-swatch[data-fill="'+btn.dataset.fill+'"]').forEach(b=>b.classList.add('active'));
+      state.fillColor = btn.dataset.fill;
+      if (state.selectedElement) { pushUndo(); state.selectedElement.fillColor=state.fillColor; render(); }
+    });
+  });
+
+  document.querySelectorAll('.stroke-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.stroke-btn').forEach(b=>b.classList.remove('active'));
+      document.querySelectorAll('.stroke-btn[data-width="'+btn.dataset.width+'"]').forEach(b=>b.classList.add('active'));
+      state.strokeWidth = parseInt(btn.dataset.width);
+      if (state.selectedElement) { pushUndo(); state.selectedElement.strokeWidth=state.strokeWidth; render(); }
+    });
+  });
+
+  document.getElementById('undoBtn').addEventListener('click', undo);
+  document.getElementById('redoBtn').addEventListener('click', redo);
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    if (!state.elements.length) return;
+    if (!confirm('确定要清空画布吗？')) return;
+    pushUndo(); state.elements=[]; state.selectedElement=null; render(); autoSave(); showToast('画布已清空');
+  });
+  document.getElementById('exportBtn').addEventListener('click', exportPNG);
+  document.getElementById('saveBtn').addEventListener('click', () => { saveToLocalStorage(); showToast('已保存到本地'); });
+  document.getElementById('zoomIn').addEventListener('click', () => setZoom(state.zoom*1.2));
+  document.getElementById('zoomOut').addEventListener('click', () => setZoom(state.zoom/1.2));
+  document.getElementById('zoomReset').addEventListener('click', () => { state.panX=0; state.panY=0; setZoom(1); });
+
+  function setZoom(z) {
+    const cx=canvas.width/2, cy=canvas.height/2;
+    const nz=Math.min(5,Math.max(0.1,z));
+    state.panX=cx-(cx-state.panX)*(nz/state.zoom);
+    state.panY=cy-(cy-state.panY)*(nz/state.zoom);
+    state.zoom=nz; updateZoomDisplay(); render();
+  }
+
+  // 键盘快捷键
+  document.addEventListener('keydown', (e) => {
+    if (textInput.style.display!=='none') return;
+    const k=e.key.toLowerCase();
+    if (e.ctrlKey||e.metaKey) {
+      if (k==='z'&&!e.shiftKey) { e.preventDefault(); undo(); }
+      else if ((k==='z'&&e.shiftKey)||k==='y') { e.preventDefault(); redo(); }
+      else if (k==='s') { e.preventDefault(); saveToLocalStorage(); showToast('已保存到本地'); }
+      return;
+    }
+    if ((k==='delete'||k==='backspace')&&state.selectedElement) {
+      e.preventDefault(); pushUndo();
+      state.elements=state.elements.filter(el=>el!==state.selectedElement);
+      state.selectedElement=null; render(); autoSave(); return;
+    }
+    const tm={v:'select',p:'pen',l:'line',a:'arrow',r:'rectangle',o:'ellipse',d:'diamond',t:'text',s:'sticky',h:'hand'};
+    if (tm[k]) { const b=document.querySelector('.tool-btn[data-tool="'+tm[k]+'"]'); if (b) b.click(); }
+  });
+
+  let spaceDown=false;
+  document.addEventListener('keydown', (e) => {
+    if (e.code==='Space'&&!spaceDown&&textInput.style.display==='none') {
+      e.preventDefault(); spaceDown=true; document.body.classList.add('tool-hand'); state._prevTool=state.tool; state.tool='hand';
+    }
+  });
+  document.addEventListener('keyup', (e) => {
+    if (e.code==='Space'&&spaceDown) { spaceDown=false; state.tool=state._prevTool||'select'; document.body.classList.remove('tool-hand','panning'); }
+  });
+
+  function exportPNG() {
+    let x1=Infinity,y1=Infinity,x2=-Infinity,y2=-Infinity;
+    for (const el of state.elements) {
+      const b=getElementBounds(el); if (!b) continue;
+      x1=Math.min(x1,b.x); y1=Math.min(y1,b.y); x2=Math.max(x2,b.x+b.width); y2=Math.max(y2,b.y+b.height);
+    }
+    if (!state.elements.length) { showToast('画布为空'); return; }
+    const pad=40, w=x2-x1+pad*2, h=y2-y1+pad*2;
+    const ec=document.createElement('canvas'); ec.width=w; ec.height=h;
+    const ectx=ec.getContext('2d'), erc=rough.canvas(ec);
+    ectx.fillStyle='#fff'; ectx.fillRect(0,0,w,h);
+    ectx.translate(-x1+pad,-y1+pad);
+    for (const el of state.elements) {
+      const opt={stroke:el.strokeColor,strokeWidth:el.strokeWidth,fill:el.fillColor!=='transparent'?el.fillColor:undefined,fillStyle:el.fillColor!=='transparent'?'hachure':undefined,roughness:1.2,bowing:1.5};
+      switch(el.type) {
+        case 'pen': if (el.points&&el.points.length>=2) { ectx.beginPath(); ectx.strokeStyle=el.strokeColor; ectx.lineWidth=el.strokeWidth; ectx.lineCap='round'; ectx.lineJoin='round'; const p=el.points; ectx.moveTo(p[0][0],p[0][1]); for(let i=1;i<p.length-1;i++){const xc=(p[i][0]+p[i+1][0])/2,yc=(p[i][1]+p[i+1][1])/2;ectx.quadraticCurveTo(p[i][0],p[i][1],xc,yc);} ectx.lineTo(p[p.length-1][0],p[p.length-1][1]); ectx.stroke(); } break;
+        case 'line': erc.line(el.x1,el.y1,el.x2,el.y2,opt); break;
+        case 'arrow': erc.line(el.x1,el.y1,el.x2,el.y2,opt); {const a=Math.atan2(el.y2-el.y1,el.x2-el.x1);erc.line(el.x2,el.y2,el.x2-16*Math.cos(a-Math.PI/6),el.y2-16*Math.sin(a-Math.PI/6),opt);erc.line(el.x2,el.y2,el.x2-16*Math.cos(a+Math.PI/6),el.y2-16*Math.sin(a+Math.PI/6),opt);} break;
+        case 'rectangle': erc.rectangle(el.x,el.y,el.width,el.height,opt); break;
+        case 'ellipse': erc.ellipse(el.x+el.width/2,el.y+el.height/2,Math.abs(el.width),Math.abs(el.height),opt); break;
+        case 'diamond': {const cx=el.x+el.width/2,cy=el.y+el.height/2;erc.polygon([[cx,cy-el.height/2],[cx+el.width/2,cy],[cx,cy+el.height/2],[cx-el.width/2,cy]],opt);} break;
+        case 'text': ectx.font=(el.fontSize||18)+'px "PingFang SC","Segoe UI",sans-serif'; ectx.fillStyle=el.strokeColor; ectx.textBaseline='top'; (el.text||'').split('\n').forEach((l,i)=>ectx.fillText(l,el.x,el.y+i*(el.fontSize||18)*1.4)); break;
+        case 'sticky': ectx.save(); ectx.fillStyle=el.stickyColor||'#fff9db'; ectx.beginPath(); roundRect(ectx,el.x,el.y,el.width||200,el.height||150,4); ectx.fill(); ectx.restore(); ectx.font='15px "PingFang SC","Segoe UI",sans-serif'; ectx.fillStyle='#333'; ectx.textBaseline='top'; wrapText(ectx,el.text||'',el.x+12,el.y+12,(el.width||200)-24,20); break;
+      }
+    }
+    const link=document.createElement('a');
+    link.download='sketchboard-'+new Date().toISOString().slice(0,10)+'.png';
+    link.href=ec.toDataURL('image/png'); link.click(); showToast('已导出为 PNG');
+  }
+
+  function saveToLocalStorage() { localStorage.setItem('sketchboard_data', JSON.stringify({elements:state.elements,panX:state.panX,panY:state.panY,zoom:state.zoom})); }
+
+  function loadFromLocalStorage() {
+    const raw=localStorage.getItem('sketchboard_data'); if (!raw) return;
+    try { const d=JSON.parse(raw); if (d.elements) state.elements=d.elements; if (d.panX!==undefined) state.panX=d.panX; if (d.panY!==undefined) state.panY=d.panY; if (d.zoom!==undefined) { state.zoom=d.zoom; updateZoomDisplay(); } render(); } catch(e) { console.error('加载失败:',e); }
+  }
+
+  let ast;
+  function autoSave() { clearTimeout(ast); ast=setTimeout(()=>saveToLocalStorage(),1000); }
+
+  function showToast(msg) { toast.textContent=msg; toast.classList.add('show'); setTimeout(()=>toast.classList.remove('show'),2000); }
+
+  loadFromLocalStorage();
+  showToast('欢迎使用 SketchBoard！');
+})();
+  </script>
+</body>
+</html>
