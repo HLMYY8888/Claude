@@ -1,0 +1,316 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: #f8f9fa;
+  cursor: crosshair;
+}
+
+/* 顶部工具栏 */
+.toolbar {
+  position: fixed;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: #fff;
+  padding: 8px 16px;
+  border-radius: 12px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.08), 0 0 0 1px rgba(0,0,0,0.05);
+  z-index: 100;
+  user-select: none;
+}
+
+.toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.toolbar-group.brand {
+  padding-right: 8px;
+  border-right: 1px solid #e9ecef;
+}
+
+.logo {
+  font-weight: 700;
+  font-size: 15px;
+  color: #495057;
+  letter-spacing: -0.5px;
+}
+
+.toolbar-group.tools {
+  padding: 0 4px;
+}
+
+.toolbar-group.properties {
+  padding: 0 8px;
+  border-left: 1px solid #e9ecef;
+  gap: 12px;
+}
+
+.toolbar-group.actions {
+  padding-left: 8px;
+  border-left: 1px solid #e9ecef;
+}
+
+.separator {
+  width: 1px;
+  height: 24px;
+  background: #e9ecef;
+  margin: 0 4px;
+}
+
+/* 工具按钮 */
+.tool-btn {
+  width: 36px;
+  height: 36px;
+  border: none;
+  background: transparent;
+  border-radius: 8px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #495057;
+  transition: all 0.15s;
+}
+
+.tool-btn:hover {
+  background: #f1f3f5;
+  color: #212529;
+}
+
+.tool-btn.active {
+  background: #e7f5ff;
+  color: #1971c2;
+}
+
+/* 属性控制 */
+.prop-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.prop-item label {
+  font-size: 10px;
+  color: #868e96;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.color-swatches {
+  display: flex;
+  gap: 3px;
+}
+
+.color-swatch, .fill-swatch {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.color-swatch:hover, .fill-swatch:hover {
+  transform: scale(1.15);
+}
+
+.color-swatch.active {
+  border-color: #1971c2;
+  box-shadow: 0 0 0 2px rgba(25, 113, 194, 0.2);
+}
+
+.fill-swatch.active {
+  border-color: #1971c2 !important;
+  box-shadow: 0 0 0 2px rgba(25, 113, 194, 0.2);
+}
+
+.stroke-widths {
+  display: flex;
+  gap: 3px;
+}
+
+.stroke-btn {
+  padding: 2px 8px;
+  border: 1px solid #dee2e6;
+  background: #fff;
+  border-radius: 4px;
+  font-size: 11px;
+  cursor: pointer;
+  color: #495057;
+  transition: all 0.15s;
+}
+
+.stroke-btn:hover {
+  background: #f1f3f5;
+}
+
+.stroke-btn.active {
+  background: #e7f5ff;
+  border-color: #1971c2;
+  color: #1971c2;
+}
+
+/* 动作按钮 */
+.action-btn {
+  width: 32px;
+  height: 32px;
+  border: none;
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #868e96;
+  transition: all 0.15s;
+}
+
+.action-btn:hover {
+  background: #f1f3f5;
+  color: #495057;
+}
+
+/* 画布 */
+#canvas {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: #f8f9fa;
+}
+
+/* 文字输入框 */
+.text-input {
+  position: fixed;
+  z-index: 50;
+  border: 2px solid #1971c2;
+  border-radius: 4px;
+  padding: 4px 8px;
+  font-family: 'Segoe UI', sans-serif;
+  font-size: 18px;
+  background: rgba(255,255,255,0.95);
+  outline: none;
+  resize: none;
+  min-width: 100px;
+  min-height: 30px;
+  line-height: 1.4;
+}
+
+/* 缩放控制 */
+.zoom-control {
+  position: fixed;
+  bottom: 16px;
+  left: 16px;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  background: #fff;
+  padding: 4px 8px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+  z-index: 100;
+  user-select: none;
+}
+
+.zoom-control button {
+  width: 28px;
+  height: 28px;
+  border: none;
+  background: transparent;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 16px;
+  color: #495057;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.zoom-control button:hover {
+  background: #f1f3f5;
+}
+
+#zoomLevel {
+  font-size: 12px;
+  color: #868e96;
+  min-width: 40px;
+  text-align: center;
+}
+
+#zoomReset {
+  font-size: 11px !important;
+  width: auto !important;
+  padding: 0 8px !important;
+}
+
+/* 提示框 */
+.toast {
+  position: fixed;
+  bottom: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(20px);
+  background: #212529;
+  color: #fff;
+  padding: 8px 20px;
+  border-radius: 8px;
+  font-size: 13px;
+  opacity: 0;
+  transition: all 0.3s;
+  z-index: 200;
+  pointer-events: none;
+}
+
+.toast.show {
+  opacity: 1;
+  transform: translateX(-50%) translateY(0);
+}
+
+/* 选中元素的控制点 */
+canvas {
+  cursor: crosshair;
+}
+
+body.tool-select {
+  cursor: default;
+}
+
+body.tool-hand {
+  cursor: grab;
+}
+
+body.tool-hand.panning {
+  cursor: grabbing;
+}
+
+body.tool-text {
+  cursor: text;
+}
+
+/* 网格背景 */
+#canvas {
+  background-image:
+    radial-gradient(circle, #ddd 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* 快捷键提示 */
+.shortcuts-hint {
+  position: fixed;
+  bottom: 16px;
+  right: 16px;
+  font-size: 11px;
+  color: #adb5bd;
+  z-index: 100;
+}
