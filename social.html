@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>匿声 - 匿名社交广场</title>
+  <link rel="stylesheet" href="social.css">
+</head>
+<body class="sn-body">
+
+  <div id="sn-app">
+
+    <!-- ===== AUTH VIEW ===== -->
+    <div id="sn-view-auth" class="sn-view-auth">
+      <div class="sn-auth-card">
+        <div class="sn-auth-logo">
+          <div class="sn-logo-icon">匿</div>
+          <h1 class="sn-auth-title">匿声</h1>
+          <p class="sn-auth-subtitle">你的秘密，只留一个影子</p>
+        </div>
+        <div class="sn-tab-bar" id="sn-auth-tabs">
+          <button class="sn-tab active" data-tab="login">登录</button>
+          <button class="sn-tab" data-tab="register">注册</button>
+        </div>
+        <form id="sn-login-form" class="sn-form">
+          <div class="sn-field">
+            <label class="sn-label">邮箱</label>
+            <input type="email" id="sn-login-email" class="sn-input" placeholder="your@email.com" autocomplete="email">
+          </div>
+          <div class="sn-field">
+            <label class="sn-label">密码</label>
+            <input type="password" id="sn-login-pass" class="sn-input" placeholder="••••••••" autocomplete="current-password">
+          </div>
+          <p class="sn-form-error" id="sn-login-error"></p>
+          <button type="submit" class="sn-btn sn-btn--primary sn-btn--full">登录</button>
+        </form>
+        <form id="sn-register-form" class="sn-form" style="display:none">
+          <div class="sn-field">
+            <label class="sn-label">邮箱</label>
+            <input type="email" id="sn-reg-email" class="sn-input" placeholder="your@email.com" autocomplete="email">
+          </div>
+          <div class="sn-field">
+            <label class="sn-label">密码</label>
+            <input type="password" id="sn-reg-pass" class="sn-input" placeholder="至少6位" autocomplete="new-password">
+          </div>
+          <div class="sn-field">
+            <label class="sn-label">确认密码</label>
+            <input type="password" id="sn-reg-pass2" class="sn-input" placeholder="再输一次" autocomplete="new-password">
+          </div>
+          <div class="sn-alias-preview">
+            你的匿名身份将是：<strong id="sn-alias-text">生成中...</strong>
+            <button type="button" class="sn-refresh-alias" id="sn-refresh-alias" title="换一个">↻</button>
+          </div>
+          <p class="sn-form-error" id="sn-reg-error"></p>
+          <button type="submit" class="sn-btn sn-btn--primary sn-btn--full">注册并加入</button>
+        </form>
+      </div>
+    </div>
+
+    <!-- ===== APP SHELL ===== -->
+    <div id="sn-shell" class="sn-shell" style="display:none">
+      <header class="sn-header">
+        <span class="sn-header-logo">匿声</span>
+        <div class="sn-header-user" id="sn-header-user"></div>
+      </header>
+      <main class="sn-main" id="sn-main"></main>
+      <nav class="sn-nav" id="sn-nav">
+        <button class="sn-nav-btn active" data-view="feed">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>广场</span>
+        </button>
+        <button class="sn-nav-btn" data-view="topics">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+          <span>话题</span>
+        </button>
+        <button class="sn-nav-btn sn-nav-btn--compose" data-view="compose">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+        <button class="sn-nav-btn" data-view="chat">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          <span>随机聊</span>
+        </button>
+        <button class="sn-nav-btn" data-view="profile">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+          <span>我的</span>
+        </button>
+      </nav>
+    </div>
+
+  </div><!-- /sn-app -->
+
+  <!-- ===== VIEW TEMPLATES ===== -->
+
+  <template id="tmpl-feed">
+    <div class="sn-feed-view">
+      <div class="sn-feed-header">
+        <h2 class="sn-page-title">广场</h2>
+        <div class="sn-topic-pills" id="feed-topic-filter">
+          <button class="sn-pill active" data-topic="">全部</button>
+        </div>
+      </div>
+      <div class="sn-post-list" id="feed-post-list"></div>
+    </div>
+  </template>
+
+  <template id="tmpl-topics">
+    <div class="sn-topics-view">
+      <h2 class="sn-page-title">话题</h2>
+      <p class="sn-topics-desc sn-muted-text">选择感兴趣的话题，发现更多同频的人</p>
+      <div class="sn-topic-grid" id="topics-grid"></div>
+    </div>
+  </template>
+
+  <template id="tmpl-compose">
+    <div class="sn-compose-view">
+      <h2 class="sn-page-title">发布帖子</h2>
+      <form id="compose-form" class="sn-form">
+        <div class="sn-field">
+          <label class="sn-label">选择话题</label>
+          <div class="sn-topic-pills" id="compose-topic-select"></div>
+        </div>
+        <div class="sn-field">
+          <label class="sn-label">内容</label>
+          <textarea id="compose-content" class="sn-textarea" placeholder="说点什么吧，这里没人认识你..." rows="6" maxlength="500"></textarea>
+          <div class="sn-char-count"><span id="compose-count">0</span>/500</div>
+        </div>
+        <div class="sn-compose-identity">
+          以 <strong id="compose-alias"></strong> 的身份发布
+        </div>
+        <button type="submit" class="sn-btn sn-btn--primary sn-btn--full">发布</button>
+      </form>
+    </div>
+  </template>
+
+  <template id="tmpl-chat">
+    <div class="sn-chat-view" id="chat-view">
+      <div class="sn-chat-idle" id="chat-idle">
+        <div class="sn-chat-idle-icon">💬</div>
+        <h2 class="sn-page-title">随机聊天</h2>
+        <p class="sn-muted-text">随机匹配一个陌生人，完全匿名<br>说说你的心里话</p>
+        <button class="sn-btn sn-btn--primary" id="chat-start-btn">开始匹配</button>
+      </div>
+      <div class="sn-chat-matching" id="chat-matching" style="display:none">
+        <div class="sn-matching-wrap">
+          <div class="sn-pulse-ring"></div>
+          <div class="sn-pulse-dot">匿</div>
+        </div>
+        <p class="sn-matching-text" id="chat-matching-text">正在寻找陌生人</p>
+        <button class="sn-btn sn-btn--ghost" id="chat-cancel-btn">取消</button>
+      </div>
+      <div class="sn-chat-active" id="chat-active" style="display:none">
+        <div class="sn-chat-topbar">
+          <div class="sn-chat-peer-info">
+            <div class="sn-avatar sn-avatar--sm" id="chat-peer-avatar"></div>
+            <span id="chat-peer-alias" class="sn-chat-peer-name">陌生人</span>
+            <span class="sn-online-dot"></span>
+          </div>
+          <button class="sn-btn sn-btn--danger sn-btn--sm" id="chat-end-btn">结束对话</button>
+        </div>
+        <div class="sn-messages" id="chat-messages"></div>
+        <div class="sn-chat-input-bar">
+          <input type="text" id="chat-input" class="sn-input" placeholder="说点什么..." maxlength="200" autocomplete="off">
+          <button class="sn-btn sn-btn--primary sn-btn--icon" id="chat-send-btn">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <template id="tmpl-profile">
+    <div class="sn-profile-view">
+      <div class="sn-profile-card">
+        <div class="sn-avatar sn-avatar--lg" id="profile-avatar"></div>
+        <h2 class="sn-profile-alias" id="profile-alias"></h2>
+        <p class="sn-muted-text">匿名身份 · 永久不变</p>
+        <div class="sn-profile-stats">
+          <div class="sn-stat">
+            <span class="sn-stat-num" id="profile-post-count">0</span>
+            <span class="sn-stat-label">帖子</span>
+          </div>
+          <div class="sn-stat-divider"></div>
+          <div class="sn-stat">
+            <span class="sn-stat-num" id="profile-like-count">0</span>
+            <span class="sn-stat-label">获赞</span>
+          </div>
+        </div>
+      </div>
+      <div class="sn-section-title">我的帖子</div>
+      <div class="sn-post-list" id="profile-post-list"></div>
+      <div class="sn-profile-footer">
+        <button class="sn-btn sn-btn--ghost sn-btn--full" id="profile-logout-btn">退出登录</button>
+      </div>
+    </div>
+  </template>
+
+  <template id="tmpl-post-card">
+    <div class="sn-post-card">
+      <div class="sn-post-header">
+        <div class="sn-avatar sn-avatar--sm sn-post-avatar"></div>
+        <div class="sn-post-meta">
+          <span class="sn-post-alias"></span>
+          <span class="sn-post-time sn-muted-text"></span>
+        </div>
+        <span class="sn-topic-badge"></span>
+      </div>
+      <p class="sn-post-content"></p>
+      <div class="sn-post-footer">
+        <button class="sn-like-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></svg>
+          <span class="sn-like-count">0</span>
+        </button>
+        <button class="sn-comment-btn">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg>
+          <span class="sn-comment-count">0</span>
+        </button>
+      </div>
+      <div class="sn-comments-section" style="display:none">
+        <div class="sn-comment-list"></div>
+        <div class="sn-comment-input-row">
+          <input type="text" class="sn-input sn-comment-input" placeholder="写评论..." maxlength="200" autocomplete="off">
+          <button class="sn-btn sn-btn--primary sn-btn--sm sn-comment-submit">回复</button>
+        </div>
+      </div>
+    </div>
+  </template>
+
+  <script src="social.js"></script>
+</body>
+</html>
